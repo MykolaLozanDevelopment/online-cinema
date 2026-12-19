@@ -48,3 +48,20 @@ class ResendActivationRequest(BaseModel):
     """Payload for requesting a new activation token."""
 
     email: EmailStr = Field(examples=["user@example.com"])
+
+
+class LoginRequest(BaseModel):
+    """Credentials for logging in."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+    password: str = Field(min_length=1, examples=["Str0ng!Pass"])
+
+
+class TokenPairResponse(BaseModel):
+    """Access and refresh JWT tokens issued on login."""
+
+    access_token: str = Field(description="Short-lived token for API requests.")
+    refresh_token: str = Field(
+        description="Long-lived token used to obtain a new access token."
+    )
+    token_type: str = "bearer"
