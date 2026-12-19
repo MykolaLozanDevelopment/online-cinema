@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 ACTIVATION_TOKEN_TTL = timedelta(hours=24)
+PASSWORD_RESET_TOKEN_TTL = timedelta(hours=1)
 
 
 def generate_token() -> str:
