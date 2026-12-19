@@ -105,3 +105,28 @@ class ChangePasswordRequest(BaseModel):
     @classmethod
     def password_must_be_complex(cls, value: str) -> str:
         return validate_password_complexity(value)
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Payload for requesting a password reset email."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+
+
+class ResetPasswordRequest(BaseModel):
+    """Payload for setting a new password with a reset token."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+    token: str = Field(min_length=1, description="Reset token received by email.")
+    new_password: str = Field(
+        description=(
+            "At least 8 characters, with a lowercase letter, an uppercase letter, "
+            "a digit and a special character."
+        ),
+        examples=["N3w!Passw0rd"],
+    )
+
+    @field_validator("new_password")
+    @classmethod
+    def password_must_be_complex(cls, value: str) -> str:
+        return validate_password_complexity(value)
