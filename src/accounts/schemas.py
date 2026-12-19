@@ -1,0 +1,50 @@
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from src.accounts.validators import validate_password_complexity
+
+
+class UserRegisterRequest(BaseModel):
+    """Payload for registering a new user."""
+
+    email: EmailStr = Field(description="Unique email used for login.", examples=["user@example.com"])
+    password: str = Field(
+        description=(
+            "At least 8 characters, with a lowercase letter, an uppercase letter, "
+            "a digit and a special character."
+        ),
+        examples=["Str0ng!Pass"],
+    )
+
+    @field_validator("password")
+    @classmethod
+    def password_must_be_complex(cls, value: str) -> str:
+        return validate_password_complexity(value)
+
+
+class UserRegisterResponse(BaseModel):
+    """Data returned after successful registration."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: EmailStr
+    is_active: bool
+
+
+class MessageResponse(BaseModel):
+    """Generic response with a human-readable message."""
+
+    message: str
+
+
+class ActivateAccountRequest(BaseModel):
+    """Payload for activating an account with the token from the email."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+    token: str = Field(description="Activation token received by email.", min_length=1)
+
+
+class ResendActivationRequest(BaseModel):
+    """Payload for requesting a new activation token."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
