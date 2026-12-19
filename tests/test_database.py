@@ -33,3 +33,13 @@ def test_session_factory_returns_async_session() -> None:
     session = get_session_factory()()
 
     assert isinstance(session, AsyncSession)
+
+
+async def test_get_db_yields_async_session() -> None:
+    from src.database import get_db
+
+    generator = get_db()
+    session = await anext(generator)
+
+    assert isinstance(session, AsyncSession)
+    await generator.aclose()
