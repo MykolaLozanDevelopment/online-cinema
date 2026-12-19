@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 1025
     EMAIL_FROM: str = "no-reply@online-cinema.local"
     APP_BASE_URL: str = "http://127.0.0.1:8000"
+    REDIS_URL: str = "redis://localhost:6379/0"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
