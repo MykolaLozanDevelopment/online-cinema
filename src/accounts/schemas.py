@@ -35,3 +35,16 @@ class MessageResponse(BaseModel):
     """Generic response with a human-readable message."""
 
     message: str
+
+
+class ActivateAccountRequest(BaseModel):
+    """Payload for activating an account with the token from the email."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+    token: str = Field(description="Activation token received by email.", min_length=1)
+
+
+class ResendActivationRequest(BaseModel):
+    """Payload for requesting a new activation token."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
