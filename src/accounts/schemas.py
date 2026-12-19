@@ -87,3 +87,21 @@ class CurrentUserResponse(BaseModel):
     email: EmailStr
     is_active: bool
     group: str = Field(description="User group: USER, MODERATOR or ADMIN.")
+
+
+class ChangePasswordRequest(BaseModel):
+    """Payload for changing the password when the old one is known."""
+
+    old_password: str = Field(min_length=1, examples=["Str0ng!Pass"])
+    new_password: str = Field(
+        description=(
+            "At least 8 characters, with a lowercase letter, an uppercase letter, "
+            "a digit and a special character."
+        ),
+        examples=["N3w!Passw0rd"],
+    )
+
+    @field_validator("new_password")
+    @classmethod
+    def password_must_be_complex(cls, value: str) -> str:
+        return validate_password_complexity(value)
