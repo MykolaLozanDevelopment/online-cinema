@@ -65,3 +65,16 @@ class TokenPairResponse(BaseModel):
         description="Long-lived token used to obtain a new access token."
     )
     token_type: str = "bearer"
+
+
+class RefreshTokenRequest(BaseModel):
+    """Payload carrying a refresh token."""
+
+    refresh_token: str = Field(min_length=1, description="Refresh token from login.")
+
+
+class AccessTokenResponse(BaseModel):
+    """A new access token issued from a refresh token."""
+
+    access_token: str
+    token_type: str = "bearer"
