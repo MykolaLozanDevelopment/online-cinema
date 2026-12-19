@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from src.accounts.auth_router import router as auth_router
 from src.accounts.router import router as accounts_router
 
 app = FastAPI(
@@ -9,6 +10,7 @@ app = FastAPI(
 )
 
 app.include_router(accounts_router)
+app.include_router(auth_router)
 
 
 @app.get("/health", tags=["Service"], summary="Health check")
