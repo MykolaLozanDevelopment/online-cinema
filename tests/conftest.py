@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator
 # Tests run on the host machine, so the database is reachable via localhost.
 # Set before settings are read; a real env variable (e.g. in CI) still wins.
 os.environ.setdefault("POSTGRES_HOST", "localhost")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only-0123456789")
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient

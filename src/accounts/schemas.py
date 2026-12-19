@@ -48,3 +48,42 @@ class ResendActivationRequest(BaseModel):
     """Payload for requesting a new activation token."""
 
     email: EmailStr = Field(examples=["user@example.com"])
+
+
+class LoginRequest(BaseModel):
+    """Credentials for logging in."""
+
+    email: EmailStr = Field(examples=["user@example.com"])
+    password: str = Field(min_length=1, examples=["Str0ng!Pass"])
+
+
+class TokenPairResponse(BaseModel):
+    """Access and refresh JWT tokens issued on login."""
+
+    access_token: str = Field(description="Short-lived token for API requests.")
+    refresh_token: str = Field(
+        description="Long-lived token used to obtain a new access token."
+    )
+    token_type: str = "bearer"
+
+
+class RefreshTokenRequest(BaseModel):
+    """Payload carrying a refresh token."""
+
+    refresh_token: str = Field(min_length=1, description="Refresh token from login.")
+
+
+class AccessTokenResponse(BaseModel):
+    """A new access token issued from a refresh token."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
+class CurrentUserResponse(BaseModel):
+    """The authenticated user."""
+
+    id: int
+    email: EmailStr
+    is_active: bool
+    group: str = Field(description="User group: USER, MODERATOR or ADMIN.")

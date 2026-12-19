@@ -13,6 +13,7 @@ Docker Compose, pytest.
 | Feature | Branch |
 |---------|--------|
 | Registration, activation, resending activation token, periodic cleanup of expired tokens | `feature/accounts-registration-activation` |
+| Login, refresh, logout (JWT), current user | `feature/accounts-jwt-auth` |
 
 ## Quick start
 
@@ -110,6 +111,78 @@ Request body:
 |--------|---------|
 | 200 | Always returned for a valid email format. |
 | 422 | Invalid email format. |
+
+### `POST /accounts/login/`
+
+Logs in and returns a pair of JWT tokens.
+
+- The account must be activated.
+- Returns an **access** token (valid for 15 minutes) and a **refresh** token (valid for 7 days).
+- The refresh token is stored on the server, so it can be revoked by logout.
+- Wrong email and wrong password give the same `401` response.
+
+Request body:
+
+```json
+{ "email": "user@example.com", "password": "Str0ng!Pass" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns `access_token`, `refresh_token`, `token_type` (`bearer`). |
+| 401 | Invalid email or password. |
+| 403 | The account is not activated. |
+| 422 | Invalid email format. |
+
+### `POST /accounts/refresh/`
+
+Returns a new access token for a valid refresh token.
+
+- The refresh token must be valid, not expired and not revoked by logout.
+- The user must still be active.
+- The refresh token itself stays the same and can be used again.
+
+Request body:
+
+```json
+{ "refresh_token": "<refresh token from login>" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns a new `access_token`. |
+| 401 | Invalid, expired or revoked refresh token. |
+
+### `POST /accounts/logout/`
+
+Revokes a refresh token.
+
+- Deletes the given refresh token from the server; it can no longer be used on `/accounts/refresh/`.
+- Other sessions of the same user keep working.
+- Repeating the request with the same valid token is safe.
+- Already issued access tokens stay valid until they expire (15 minutes).
+
+Request body:
+
+```json
+{ "refresh_token": "<refresh token from login>" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Refresh token revoked. |
+| 401 | Invalid or expired refresh token. |
+
+### `GET /accounts/me/`
+
+Returns the current user. Requires the header `Authorization: Bearer <access_token>`.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns `id`, `email`, `is_active`, `group`. |
+| 401 | Missing, invalid or expired access token, or the account is not active. |
+
+In Swagger UI click **Authorize**, paste the `access_token` from login, and all protected endpoints will use it.
 
 ### Periodic task
 
