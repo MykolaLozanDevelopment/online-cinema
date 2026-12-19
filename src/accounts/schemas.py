@@ -78,3 +78,12 @@ class AccessTokenResponse(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
+class CurrentUserResponse(BaseModel):
+    """The authenticated user."""
+
+    id: int
+    email: EmailStr
+    is_active: bool
+    group: str = Field(description="User group: USER, MODERATOR or ADMIN.")
