@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str = "db"
     POSTGRES_PORT: int = 5432
 
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    EMAIL_FROM: str = "no-reply@online-cinema.local"
+    APP_BASE_URL: str = "http://127.0.0.1:8000"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
