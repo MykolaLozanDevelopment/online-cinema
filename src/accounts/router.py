@@ -130,7 +130,7 @@ async def activate(
         select(ActivationToken).where(ActivationToken.user_id == user.id)
     )
     if activation is None or not secrets.compare_digest(
-        activation.token, data.token
+        activation.token.encode(), data.token.encode()
     ):
         raise invalid
     if is_expired(activation.expires_at):
