@@ -23,5 +23,6 @@ package-mode = false
 [dependency-groups]
 dev = [
     "pytest (>=9.2.0,<10.0.0)",
-    "pytest-cov (>=7.1.0,<8.0.0)"
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "httpx (>=0.29.0,<0.30.0)"
 ]
