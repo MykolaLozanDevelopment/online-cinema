@@ -1,8 +1,12 @@
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
     Column,
+    DateTime,
     Float,
     ForeignKey,
     Numeric,
@@ -11,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -115,3 +120,50 @@ class Movie(Base):
     stars: Mapped[list["Star"]] = relationship(
         secondary=movie_stars, back_populates="movies"
     )
+
+
+class Favorite(Base):
+    """A movie added to a user's favorites."""
+
+    __tablename__ = "favorites"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), primary_key=True
+    )
+    added_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MovieReaction(Base):
+    """A like (`is_like` is true) or a dislike (false) of a movie by a user."""
+
+    __tablename__ = "movie_reactions"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    is_like: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+class MovieRating(Base):
+    """A rating of a movie by a user on a 10-point scale."""
+
+    __tablename__ = "movie_ratings"
+    __table_args__ = (
+        CheckConstraint("rating BETWEEN 1 AND 10", name="ck_movie_rating_range"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    rating: Mapped[int] = mapped_column(nullable=False)
