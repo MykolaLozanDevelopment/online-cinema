@@ -1,6 +1,6 @@
 import math
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from src.database import get_db
 from src.movies.models import Director, Movie, Star
 from src.movies.schemas import (
+    MovieDetail,
     MovieListItem,
     MovieListResponse,
     MovieSortBy,
@@ -108,3 +109,34 @@ async def list_movies(
         total_items=total_items,
         total_pages=math.ceil(total_items / per_page),
     )
+
+
+@router.get(
+    "/{movie_id}/",
+    response_model=MovieDetail,
+    summary="Get movie details",
+    description=(
+        "Returns the full description of a movie: certification, genres, "
+        "directors, stars, ratings and price."
+    ),
+    responses={404: {"description": "Movie not found."}},
+)
+async def get_movie(
+    movie_id: int = Path(ge=1, le=2_147_483_647, description="Movie id."),
+    db: AsyncSession = Depends(get_db),
+) -> Movie:
+    movie = await db.scalar(
+        select(Movie)
+        .options(
+            selectinload(Movie.certification),
+            selectinload(Movie.genres),
+            selectinload(Movie.directors),
+            selectinload(Movie.stars),
+        )
+        .where(Movie.id == movie_id)
+    )
+    if movie is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found."
+        )
+    return movie

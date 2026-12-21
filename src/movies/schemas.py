@@ -49,3 +49,42 @@ class MovieListResponse(BaseModel):
     per_page: int
     total_items: int
     total_pages: int
+
+
+class NamedItem(BaseModel):
+    """A director, a star or a certification."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
+class MovieDetail(BaseModel):
+    """Full movie description."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uuid: UUID
+    name: str
+    year: int
+    time: int
+    imdb: float
+    votes: int
+    meta_score: float | None
+    gross: float | None
+    description: str
+    price: Decimal
+    certification: NamedItem
+    genres: list[GenreResponse]
+    directors: list[NamedItem]
+    stars: list[NamedItem]
+
+
+class GenreWithCount(BaseModel):
+    """A genre with the number of movies in it."""
+
+    id: int
+    name: str
+    movies_count: int
