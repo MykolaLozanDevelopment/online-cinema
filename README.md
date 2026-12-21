@@ -16,6 +16,7 @@ Docker Compose, pytest.
 | Login, refresh, logout (JWT), current user | `feature/accounts-jwt-auth` |
 | Change password, forgot and reset password | `feature/accounts-password-management` |
 | User groups, admin actions (change group, manual activation) | `feature/accounts-user-groups` |
+| Movie catalog: pagination, search, filters, sorting, details, genres | `feature/movies-catalog` |
 
 ## Quick start
 
@@ -299,6 +300,54 @@ The pending activation token is removed.
 | 401 | Missing, invalid or expired access token. |
 | 403 | The caller is not an administrator. |
 | 404 | User not found. |
+
+### `GET /movies/`
+
+Browse the movie catalog. Public, no token needed. All parameters are optional and can be combined.
+
+| Parameter | Description |
+|-----------|-------------|
+| `page` | Page number, starting from 1 (default 1). |
+| `per_page` | Movies per page, 1-20 (default 10). |
+| `search` | Case-insensitive search in title, description, actors and directors. |
+| `year` | Release year. |
+| `min_imdb`, `max_imdb` | IMDb rating range, 0-10. |
+| `genre_id` | Only movies of this genre. |
+| `sort_by` | `name`, `year`, `imdb`, `price` or `votes` (popularity). |
+| `order` | `asc` or `desc` (default `desc`). |
+
+Without `sort_by`, the most recently added movies come first. A page beyond the last one returns an empty list.
+
+Example: `GET /movies/?search=nolan&min_imdb=8.5&sort_by=imdb&per_page=5`
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns `items`, `page`, `per_page`, `total_items`, `total_pages`. |
+| 422 | Invalid parameter (for example `per_page=50` or an unknown `sort_by`). |
+
+### `GET /movies/{movie_id}/`
+
+Returns the full description of a movie: certification, genres, directors, stars,
+IMDb rating and votes, optional `meta_score` and `gross`, and the price.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Movie details. |
+| 404 | Movie not found. |
+| 422 | Invalid id. |
+
+### `GET /genres/`
+
+Returns all genres ordered by name, each with `movies_count` (genres without movies have 0).
+To show the movies of a genre, use `GET /movies/?genre_id=<id>`.
+
+### Demo data
+
+Fill the catalog with 12 demo movies (safe to run several times, existing movies are skipped):
+
+```bash
+POSTGRES_HOST=localhost poetry run python -m src.scripts.seed_movies
+```
 
 ### Periodic task
 

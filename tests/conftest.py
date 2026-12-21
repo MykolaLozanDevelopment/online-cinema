@@ -22,6 +22,7 @@ from src.accounts.models import UserGroup, UserGroupEnum
 from src.config import get_settings
 from src.database import Base, get_db
 from src.main import app
+from src.movies import models as movies_models  # noqa: F401
 
 
 @pytest_asyncio.fixture
