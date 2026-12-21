@@ -167,3 +167,13 @@ async def test_resend_for_active_user_sends_nothing(
 
     assert response.status_code == 200
     assert len(sent_emails) == 1
+
+
+async def test_activate_with_non_ascii_token_returns_400(
+    client: AsyncClient, sent_emails
+) -> None:
+    await register_user(client)
+
+    response = await client.post(ACTIVATE_URL, json={"email": EMAIL, "token": "токен"})
+
+    assert response.status_code == 400

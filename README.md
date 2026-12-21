@@ -14,6 +14,7 @@ Docker Compose, pytest.
 |---------|--------|
 | Registration, activation, resending activation token, periodic cleanup of expired tokens | `feature/accounts-registration-activation` |
 | Login, refresh, logout (JWT), current user | `feature/accounts-jwt-auth` |
+| Change password, forgot and reset password | `feature/accounts-password-management` |
 
 ## Quick start
 
@@ -183,6 +184,65 @@ Returns the current user. Requires the header `Authorization: Bearer <access_tok
 | 401 | Missing, invalid or expired access token, or the account is not active. |
 
 In Swagger UI click **Authorize**, paste the `access_token` from login, and all protected endpoints will use it.
+
+### `POST /accounts/change-password/`
+
+Changes the password when the old one is known. Requires `Authorization: Bearer <access_token>`.
+
+- The new password must meet the complexity rules and differ from the old one.
+- All refresh tokens of the user are revoked: every device has to log in again.
+- Already issued access tokens stay valid until they expire (15 minutes).
+
+Request body:
+
+```json
+{ "old_password": "Str0ng!Pass", "new_password": "N3w!Passw0rd" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Password changed. |
+| 400 | The old password is incorrect, or the new one equals the old one. |
+| 401 | Missing, invalid or expired access token. |
+| 422 | The new password is too weak. |
+
+### `POST /accounts/forgot-password/`
+
+Sends a password reset email.
+
+- Works only for active accounts; a token valid for **1 hour** is sent by email.
+- A new request replaces the previous token.
+- The response is always the same, so it does not reveal which emails are registered.
+
+Request body:
+
+```json
+{ "email": "user@example.com" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Always returned for a valid email format. |
+| 422 | Invalid email format. |
+
+### `POST /accounts/reset-password/`
+
+Sets a new password with the token from the reset email, without the old password.
+
+- The token can be used once and is valid for 1 hour.
+- All refresh tokens of the user are revoked.
+
+Request body:
+
+```json
+{ "email": "user@example.com", "token": "<token from email>", "new_password": "N3w!Passw0rd" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Password reset. |
+| 400 | Invalid or expired token, or unknown email. |
+| 422 | The new password is too weak. |
 
 ### Periodic task
 
