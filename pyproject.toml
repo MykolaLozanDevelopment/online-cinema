@@ -45,3 +45,7 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.coverage.run]
 source = ["src"]
 concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:"]
+omit = ["src/scripts/*"]

@@ -15,6 +15,7 @@ Docker Compose, pytest.
 | Registration, activation, resending activation token, periodic cleanup of expired tokens | `feature/accounts-registration-activation` |
 | Login, refresh, logout (JWT), current user | `feature/accounts-jwt-auth` |
 | Change password, forgot and reset password | `feature/accounts-password-management` |
+| User groups, admin actions (change group, manual activation) | `feature/accounts-user-groups` |
 
 ## Quick start
 
@@ -243,6 +244,61 @@ Request body:
 | 200 | Password reset. |
 | 400 | Invalid or expired token, or unknown email. |
 | 422 | The new password is too weak. |
+
+### User groups
+
+| Group | Access |
+|-------|--------|
+| `USER` | Basic user interface. |
+| `MODERATOR` | Everything a user can do, plus content management (movies, sales). |
+| `ADMIN` | Everything a moderator can do, plus managing users and groups. |
+
+Groups inherit permissions: a higher group can do everything a lower one can.
+Protected endpoints use the `require_group(<minimum group>)` dependency;
+insufficient rights give `403`.
+
+### First administrator
+
+New users always get the `USER` group. The first administrator is created from the command line
+(an existing user with this email is promoted and activated instead):
+
+```bash
+POSTGRES_HOST=localhost poetry run python -m src.scripts.create_admin admin@example.com 'Adm1n!Passw0rd'
+```
+
+### `PATCH /admin/users/{user_id}/group/`
+
+Moves a user to another group. **Administrators only.**
+
+- An administrator cannot change their own group.
+
+Request body:
+
+```json
+{ "group": "MODERATOR" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns the user with the new group. |
+| 400 | An administrator tried to change their own group. |
+| 401 | Missing, invalid or expired access token. |
+| 403 | The caller is not an administrator. |
+| 404 | User not found. |
+| 422 | Unknown group name. |
+
+### `POST /admin/users/{user_id}/activate/`
+
+Activates an account manually, without the activation token. **Administrators only.**
+The pending activation token is removed.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Returns the activated user. |
+| 400 | The account is already active. |
+| 401 | Missing, invalid or expired access token. |
+| 403 | The caller is not an administrator. |
+| 404 | User not found. |
 
 ### Periodic task
 
