@@ -5,6 +5,7 @@ from src.accounts.admin_router import router as admin_router
 from src.accounts.password_router import router as password_router
 from src.accounts.router import router as accounts_router
 from src.accounts.users_router import router as users_router
+from src.movies.genres_router import router as genres_router
 from src.movies.router import router as movies_router
 
 app = FastAPI(
@@ -19,6 +20,7 @@ app.include_router(users_router)
 app.include_router(password_router)
 app.include_router(admin_router)
 app.include_router(movies_router)
+app.include_router(genres_router)
 
 
 @app.get("/health", tags=["Service"], summary="Health check")
