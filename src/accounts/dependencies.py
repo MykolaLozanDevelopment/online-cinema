@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.accounts.jwt_tokens import InvalidTokenError, decode_token
-from src.accounts.models import User
+from src.accounts.models import User, UserGroupEnum
 from src.database import get_db
 
 bearer_scheme = HTTPBearer(
@@ -45,3 +45,31 @@ async def get_current_user(
         raise unauthorized
 
     return user
+
+
+GROUP_RANK: dict[UserGroupEnum, int] = {
+    UserGroupEnum.USER: 1,
+    UserGroupEnum.MODERATOR: 2,
+    UserGroupEnum.ADMIN: 3,
+}
+
+
+def require_group(minimum: UserGroupEnum):
+    """Build a dependency that allows only users in `minimum` group or a higher one.
+
+    Groups inherit permissions: ADMIN can do everything a MODERATOR can,
+    and MODERATOR can do everything a USER can.
+
+    Raises:
+        HTTPException: 403 if the user's group is lower than `minimum`.
+    """
+
+    async def checker(user: User = Depends(get_current_user)) -> User:
+        if GROUP_RANK[user.group.name] < GROUP_RANK[minimum]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not enough permissions.",
+            )
+        return user
+
+    return checker
