@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from src.accounts.models import UserGroupEnum
 from src.accounts.validators import validate_password_complexity
 
 
@@ -130,3 +131,9 @@ class ResetPasswordRequest(BaseModel):
     @classmethod
     def password_must_be_complex(cls, value: str) -> str:
         return validate_password_complexity(value)
+
+
+class ChangeGroupRequest(BaseModel):
+    """Payload for moving a user to another group."""
+
+    group: UserGroupEnum = Field(description="Target group: USER, MODERATOR or ADMIN.")
