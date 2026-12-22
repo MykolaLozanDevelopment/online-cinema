@@ -88,3 +88,22 @@ class GenreWithCount(BaseModel):
     id: int
     name: str
     movies_count: int
+
+
+class ReactionType(str, Enum):
+    LIKE = "like"
+    DISLIKE = "dislike"
+
+
+class ReactionRequest(BaseModel):
+    """A user's reaction to a movie."""
+
+    reaction: ReactionType
+
+
+class ReactionSummary(BaseModel):
+    """Likes and dislikes of a movie and the reaction of the current user."""
+
+    likes: int
+    dislikes: int
+    my_reaction: ReactionType | None
