@@ -24,6 +24,7 @@ from src.database import Base, get_db
 from src.main import app
 from src.movies import models as movies_models  # noqa: F401
 from src.cart import models as cart_models  # noqa: F401
+from src.orders import models as orders_models  # noqa: F401
 
 
 @pytest_asyncio.fixture
