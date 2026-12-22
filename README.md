@@ -17,6 +17,7 @@ Docker Compose, pytest.
 | Change password, forgot and reset password | `feature/accounts-password-management` |
 | User groups, admin actions (change group, manual activation) | `feature/accounts-user-groups` |
 | Movie catalog: pagination, search, filters, sorting, details, genres | `feature/movies-catalog` |
+| Favorites, likes and dislikes, ratings (1-10) | `feature/movies-favorites-likes` |
 
 ## Quick start
 
@@ -348,6 +349,83 @@ Fill the catalog with 12 demo movies (safe to run several times, existing movies
 ```bash
 POSTGRES_HOST=localhost poetry run python -m src.scripts.seed_movies
 ```
+
+### Favorites
+
+All favorites endpoints require `Authorization: Bearer <access_token>`.
+
+**`PUT /movies/{movie_id}/favorite/`** adds a movie to your favorites. Repeating the request is safe.
+
+**`DELETE /movies/{movie_id}/favorite/`** removes a movie from your favorites. Safe to repeat.
+
+**`GET /movies/favorites/`** lists your favorite movies. It supports the same parameters as
+`GET /movies/` (`page`, `per_page`, `search`, `year`, `min_imdb`, `max_imdb`, `genre_id`,
+`sort_by`, `order`). Without `sort_by`, the most recently added favorites come first.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success. |
+| 401 | Missing, invalid or expired access token. |
+| 404 | Movie not found (`PUT` and `DELETE`). |
+| 422 | Invalid movie id or query parameter. |
+
+### Likes and dislikes
+
+Requires `Authorization: Bearer <access_token>`. A user has one reaction per movie.
+
+**`PUT /movies/{movie_id}/reaction/`** sets your reaction. A new reaction replaces the previous one.
+
+```json
+{ "reaction": "like" }
+```
+
+`reaction` is `like` or `dislike`.
+
+**`DELETE /movies/{movie_id}/reaction/`** removes your reaction. Safe to repeat.
+
+Both return the current totals:
+
+```json
+{ "likes": 2, "dislikes": 1, "my_reaction": "like" }
+```
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success. |
+| 401 | Missing, invalid or expired access token. |
+| 404 | Movie not found. |
+| 422 | Unknown reaction. |
+
+### Ratings
+
+Requires `Authorization: Bearer <access_token>`. A user has one rating per movie.
+
+**`PUT /movies/{movie_id}/rating/`** sets your rating, a whole number from 1 to 10.
+A new rating replaces the previous one.
+
+```json
+{ "rating": 8 }
+```
+
+**`DELETE /movies/{movie_id}/rating/`** removes your rating. Safe to repeat.
+
+Both return the current statistics:
+
+```json
+{ "average_rating": 7.7, "ratings_count": 3, "my_rating": 8 }
+```
+
+`average_rating` is rounded to one decimal place and is `null` when nobody has rated the movie.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success. |
+| 401 | Missing, invalid or expired access token. |
+| 404 | Movie not found. |
+| 422 | The rating is not a whole number from 1 to 10. |
+
+`GET /movies/{movie_id}/` also returns `likes_count`, `dislikes_count`,
+`average_rating` and `ratings_count`.
 
 ### Periodic task
 
