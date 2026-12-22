@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, status
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.accounts.dependencies import get_current_user
 from src.accounts.models import User
-from src.cart.models import CartItem
+from src.cart.models import Cart, CartItem
 from src.cart.schemas import CartAddRequest, CartResponse
 from src.cart.services import get_cart, get_or_create_cart_id
 from src.database import get_db
@@ -71,5 +73,62 @@ async def add_to_cart(
             detail="The movie is already in the cart.",
         )
 
+    await db.commit()
+    return await get_cart(db, user.id)
+
+
+@router.delete(
+    "/items/{movie_id}/",
+    response_model=CartResponse,
+    summary="Remove a movie from the cart",
+    description=(
+        "Removes the movie from the cart of the authenticated user and returns "
+        "the updated cart."
+    ),
+    responses={
+        401: {"description": "Missing, invalid or expired access token."},
+        404: {"description": "The movie is not in the cart."},
+        422: {"description": "Invalid movie id."},
+    },
+)
+async def remove_from_cart(
+    movie_id: Annotated[int, Path(ge=1, le=2_147_483_647, description="Id of the movie.")],
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CartResponse:
+    result = await db.execute(
+        delete(CartItem).where(
+            CartItem.movie_id == movie_id,
+            CartItem.cart_id.in_(select(Cart.id).where(Cart.user_id == user.id)),
+        )
+    )
+    if result.rowcount == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The movie is not in the cart.",
+        )
+
+    await db.commit()
+    return await get_cart(db, user.id)
+
+
+@router.delete(
+    "/",
+    response_model=CartResponse,
+    summary="Clear the cart",
+    description=(
+        "Removes all movies from the cart of the authenticated user and returns "
+        "the empty cart. Repeating the request is safe."
+    ),
+    responses={401: {"description": "Missing, invalid or expired access token."}},
+)
+async def clear_cart(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> CartResponse:
+    await db.execute(
+        delete(CartItem).where(
+            CartItem.cart_id.in_(select(Cart.id).where(Cart.user_id == user.id))
+        )
+    )
     await db.commit()
     return await get_cart(db, user.id)
