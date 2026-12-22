@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from src.database import get_db
 from src.movies.dependencies import get_existing_movie_id
 from src.movies.models import MovieReaction
 from src.movies.schemas import ReactionRequest, ReactionSummary, ReactionType
+from src.movies.stats import get_reaction_counts
 
 router = APIRouter(prefix="/movies", tags=["Reactions"])
 
@@ -17,14 +18,7 @@ async def get_reaction_summary(
     db: AsyncSession, movie_id: int, user_id: int
 ) -> ReactionSummary:
     """Count likes and dislikes of a movie and find the user's own reaction."""
-    likes, dislikes = (
-        await db.execute(
-            select(
-                func.count(MovieReaction.user_id).filter(MovieReaction.is_like.is_(True)),
-                func.count(MovieReaction.user_id).filter(MovieReaction.is_like.is_(False)),
-            ).where(MovieReaction.movie_id == movie_id)
-        )
-    ).one()
+    likes, dislikes = await get_reaction_counts(db, movie_id)
 
     is_like = await db.scalar(
         select(MovieReaction.is_like).where(

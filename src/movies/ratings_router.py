@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from src.database import get_db
 from src.movies.dependencies import get_existing_movie_id
 from src.movies.models import MovieRating
 from src.movies.schemas import RatingRequest, RatingSummary
+from src.movies.stats import get_rating_stats
 
 router = APIRouter(prefix="/movies", tags=["Ratings"])
 
@@ -17,13 +18,7 @@ async def get_rating_summary(
     db: AsyncSession, movie_id: int, user_id: int
 ) -> RatingSummary:
     """Calculate the average rating of a movie and find the user's own rating."""
-    average, count = (
-        await db.execute(
-            select(func.avg(MovieRating.rating), func.count(MovieRating.user_id)).where(
-                MovieRating.movie_id == movie_id
-            )
-        )
-    ).one()
+    average_rating, ratings_count = await get_rating_stats(db, movie_id)
 
     my_rating = await db.scalar(
         select(MovieRating.rating).where(
@@ -31,8 +26,8 @@ async def get_rating_summary(
         )
     )
     return RatingSummary(
-        average_rating=None if average is None else round(float(average), 1),
-        ratings_count=count,
+        average_rating=average_rating,
+        ratings_count=ratings_count,
         my_rating=my_rating,
     )
 
