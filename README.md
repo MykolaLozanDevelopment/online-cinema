@@ -18,6 +18,7 @@ Docker Compose, pytest.
 | User groups, admin actions (change group, manual activation) | `feature/accounts-user-groups` |
 | Movie catalog: pagination, search, filters, sorting, details, genres | `feature/movies-catalog` |
 | Favorites, likes and dislikes, ratings (1-10) | `feature/movies-favorites-likes` |
+| Shopping cart: view, add, remove, clear, moderator view | `feature/shopping-cart` |
 
 ## Quick start
 
@@ -426,6 +427,46 @@ Both return the current statistics:
 
 `GET /movies/{movie_id}/` also returns `likes_count`, `dislikes_count`,
 `average_rating` and `ratings_count`.
+
+### Shopping cart
+
+All cart endpoints require `Authorization: Bearer <access_token>`. Every user has one cart,
+created when the first movie is added. A movie can be in a cart only once.
+
+**`GET /cart/`** shows the cart: for every movie its `movie_id`, `name`, `year`, `price`, `genres`
+and `added_at`, plus `total_items` and `total_price`. An empty cart gives an empty list.
+
+**`POST /cart/items/`** adds a movie and returns the updated cart.
+
+```json
+{ "movie_id": 1 }
+```
+
+**`DELETE /cart/items/{movie_id}/`** removes a movie from the cart and returns the updated cart.
+
+**`DELETE /cart/`** removes all movies from the cart. Safe to repeat.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success (`GET`, `DELETE`). |
+| 201 | Movie added (`POST /cart/items/`). |
+| 401 | Missing, invalid or expired access token. |
+| 404 | Movie not found (`POST`), or the movie is not in the cart (`DELETE`). |
+| 409 | The movie is already in the cart. |
+| 422 | Invalid movie id. |
+
+### `GET /admin/users/{user_id}/cart/`
+
+Shows the cart of a user, for analysis or troubleshooting. **Moderators and administrators only.**
+The cart is not changed; a user without a cart gives an empty list.
+
+| Status | Meaning |
+|--------|---------|
+| 200 | The cart of the user. |
+| 401 | Missing, invalid or expired access token. |
+| 403 | The caller is not a moderator or an administrator. |
+| 404 | User not found. |
+| 422 | Invalid user id. |
 
 ### Periodic task
 

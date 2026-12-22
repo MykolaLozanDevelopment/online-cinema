@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -42,7 +44,7 @@ async def _get_user(db: AsyncSession, user_id: int) -> User:
     },
 )
 async def change_user_group(
-    user_id: int,
+    user_id: Annotated[int, Path(ge=1, le=2_147_483_647)],
     data: ChangeGroupRequest,
     admin: User = Depends(require_group(UserGroupEnum.ADMIN)),
     db: AsyncSession = Depends(get_db),
@@ -82,7 +84,7 @@ async def change_user_group(
     },
 )
 async def activate_user(
-    user_id: int,
+    user_id: Annotated[int, Path(ge=1, le=2_147_483_647)],
     admin: User = Depends(require_group(UserGroupEnum.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> CurrentUserResponse:
