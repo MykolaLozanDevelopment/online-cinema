@@ -8,6 +8,7 @@ from src.accounts.users_router import router as users_router
 from src.movies.favorites_router import router as favorites_router
 from src.movies.genres_router import router as genres_router
 from src.movies.reactions_router import router as reactions_router
+from src.movies.ratings_router import router as ratings_router
 from src.movies.router import router as movies_router
 
 app = FastAPI(
@@ -23,6 +24,7 @@ app.include_router(password_router)
 app.include_router(admin_router)
 app.include_router(favorites_router)
 app.include_router(reactions_router)
+app.include_router(ratings_router)
 app.include_router(movies_router)
 app.include_router(genres_router)
 
