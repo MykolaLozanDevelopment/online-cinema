@@ -2,7 +2,7 @@ from decimal import Decimal
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MovieSortBy(str, Enum):
@@ -107,3 +107,17 @@ class ReactionSummary(BaseModel):
     likes: int
     dislikes: int
     my_reaction: ReactionType | None
+
+
+class RatingRequest(BaseModel):
+    """A user's rating of a movie on a 10-point scale."""
+
+    rating: int = Field(ge=1, le=10, description="Whole number from 1 to 10.")
+
+
+class RatingSummary(BaseModel):
+    """Average rating of a movie and the rating of the current user."""
+
+    average_rating: float | None
+    ratings_count: int
+    my_rating: int | None
