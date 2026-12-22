@@ -1,14 +1,15 @@
+import math
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.cart.models import Cart, CartItem
 from src.movies.models import Movie
 from src.orders.models import Order, OrderItem, OrderStatus
-from src.orders.schemas import OrderItemResponse, OrderResponse
+from src.orders.schemas import OrderItemResponse, OrderListResponse, OrderResponse
 
 
 async def get_movie_ids_by_status(
@@ -116,3 +117,72 @@ async def create_order_from_cart(
     db.add(order)
     await db.commit()
     return order, excluded
+
+
+async def get_user_order(db: AsyncSession, user_id: int, order_id: int) -> Order:
+    """Return an order of the user.
+
+    Raises:
+        HTTPException: 404 if the order does not exist or belongs to another user.
+    """
+    order = await load_order(db, order_id)
+    if order is None or order.user_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
+        )
+    return order
+
+
+async def list_user_orders(
+    db: AsyncSession,
+    user_id: int,
+    page: int,
+    per_page: int,
+    order_status: OrderStatus | None = None,
+) -> OrderListResponse:
+    """Return a page of the user's orders, the newest first."""
+    filters = [Order.user_id == user_id]
+    if order_status is not None:
+        filters.append(Order.status == order_status)
+
+    total_items = await db.scalar(select(func.count(Order.id)).where(*filters))
+    orders = await db.scalars(
+        select(Order)
+        .options(selectinload(Order.items).selectinload(OrderItem.movie))
+        .where(*filters)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .limit(per_page)
+        .offset((page - 1) * per_page)
+    )
+    return OrderListResponse(
+        items=[to_response(order) for order in orders],
+        page=page,
+        per_page=per_page,
+        total_items=total_items,
+        total_pages=math.ceil(total_items / per_page),
+    )
+
+
+async def cancel_order(db: AsyncSession, user_id: int, order_id: int) -> Order:
+    """Cancel a pending order of the user.
+
+    Raises:
+        HTTPException: 404 if the order is not found; 400 if the order is paid
+            (only a refund can undo it) or already canceled.
+    """
+    order = await get_user_order(db, user_id, order_id)
+
+    if order.status == OrderStatus.PAID:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A paid order can only be canceled via a refund request.",
+        )
+    if order.status == OrderStatus.CANCELED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The order is already canceled.",
+        )
+
+    order.status = OrderStatus.CANCELED
+    await db.commit()
+    return order
