@@ -7,6 +7,7 @@ from src.database import get_db
 from src.movies.catalog import CatalogParams, fetch_catalog, get_catalog_params
 from src.movies.models import Movie
 from src.movies.schemas import MovieDetail, MovieListResponse
+from src.movies.stats import get_rating_stats, get_reaction_counts
 
 router = APIRouter(prefix="/movies", tags=["Movies"])
 
@@ -40,14 +41,15 @@ async def list_movies(
     summary="Get movie details",
     description=(
         "Returns the full description of a movie: certification, genres, "
-        "directors, stars, ratings and price."
+        "directors, stars, price and IMDb data, plus the number of likes and "
+        "dislikes and the average rating given by users of this site."
     ),
     responses={404: {"description": "Movie not found."}},
 )
 async def get_movie(
     movie_id: int = Path(ge=1, le=2_147_483_647, description="Movie id."),
     db: AsyncSession = Depends(get_db),
-) -> Movie:
+) -> MovieDetail:
     movie = await db.scalar(
         select(Movie)
         .options(
@@ -62,4 +64,13 @@ async def get_movie(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found."
         )
-    return movie
+    likes, dislikes = await get_reaction_counts(db, movie_id)
+    average_rating, ratings_count = await get_rating_stats(db, movie_id)
+    return MovieDetail.model_validate(movie).model_copy(
+        update={
+            "likes_count": likes,
+            "dislikes_count": dislikes,
+            "average_rating": average_rating,
+            "ratings_count": ratings_count,
+        }
+    )

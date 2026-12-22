@@ -80,6 +80,10 @@ class MovieDetail(BaseModel):
     genres: list[GenreResponse]
     directors: list[NamedItem]
     stars: list[NamedItem]
+    likes_count: int = 0
+    dislikes_count: int = 0
+    average_rating: float | None = None
+    ratings_count: int = 0
 
 
 class GenreWithCount(BaseModel):
