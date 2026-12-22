@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from src.accounts import models  # noqa: F401  (registers models in Base.metadata)
 from src.movies import models as movies_models  # noqa: F401
+from src.cart import models as cart_models  # noqa: F401
 from src.config import get_settings
 from src.database import Base
 
