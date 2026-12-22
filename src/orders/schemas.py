@@ -36,3 +36,13 @@ class OrderCreatedResponse(OrderResponse):
     """A newly created order and the movies that were left out of it."""
 
     excluded_movies: list[ExcludedMovie]
+
+
+class OrderListResponse(BaseModel):
+    """A page of the user's orders."""
+
+    items: list[OrderResponse]
+    page: int
+    per_page: int
+    total_items: int
+    total_pages: int
