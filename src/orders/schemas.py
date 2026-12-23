@@ -46,3 +46,20 @@ class OrderListResponse(BaseModel):
     per_page: int
     total_items: int
     total_pages: int
+
+
+class AdminOrderResponse(OrderResponse):
+    """An order together with its owner, for moderators and administrators."""
+
+    user_id: int
+    user_email: str
+
+
+class AdminOrderListResponse(BaseModel):
+    """A page of orders of all users."""
+
+    items: list[AdminOrderResponse]
+    page: int
+    per_page: int
+    total_items: int
+    total_pages: int
