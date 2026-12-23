@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from src.api_docs import API_DESCRIPTION, OPENAPI_TAGS
+from src.docs_security import router as docs_router
 
 from src.accounts.auth_router import router as auth_router
 from src.accounts.admin_router import router as admin_router
@@ -22,9 +23,13 @@ app = FastAPI(
     version="0.1.0",
     description=API_DESCRIPTION,
     openapi_tags=OPENAPI_TAGS,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 app.include_router(accounts_router)
+app.include_router(docs_router)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(password_router)
