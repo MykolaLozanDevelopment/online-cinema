@@ -1,15 +1,23 @@
 import math
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.accounts.models import User
 from src.cart.models import Cart, CartItem
 from src.movies.models import Movie
 from src.orders.models import Order, OrderItem, OrderStatus
-from src.orders.schemas import OrderItemResponse, OrderListResponse, OrderResponse
+from src.orders.schemas import (
+    AdminOrderListResponse,
+    AdminOrderResponse,
+    OrderItemResponse,
+    OrderListResponse,
+    OrderResponse,
+)
 
 
 async def get_movie_ids_by_status(
@@ -184,5 +192,92 @@ async def cancel_order(db: AsyncSession, user_id: int, order_id: int) -> Order:
         )
 
     order.status = OrderStatus.CANCELED
+    await db.commit()
+    return order
+
+
+def _start_of_day(day: date) -> datetime:
+    return datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc)
+
+
+async def list_all_orders(
+    db: AsyncSession,
+    page: int,
+    per_page: int,
+    user_id: int | None = None,
+    order_status: OrderStatus | None = None,
+    created_from: date | None = None,
+    created_to: date | None = None,
+) -> AdminOrderListResponse:
+    """Return a page of orders of all users, the newest first.
+
+    `created_from` and `created_to` are whole days in UTC and both are inclusive.
+    """
+    filters = []
+    if user_id is not None:
+        filters.append(Order.user_id == user_id)
+    if order_status is not None:
+        filters.append(Order.status == order_status)
+    if created_from is not None:
+        filters.append(Order.created_at >= _start_of_day(created_from))
+    if created_to is not None:
+        filters.append(Order.created_at < _start_of_day(created_to + timedelta(days=1)))
+
+    total_items = await db.scalar(select(func.count(Order.id)).where(*filters))
+    rows = await db.execute(
+        select(Order, User.email)
+        .join(User, Order.user_id == User.id)
+        .options(selectinload(Order.items).selectinload(OrderItem.movie))
+        .where(*filters)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .limit(per_page)
+        .offset((page - 1) * per_page)
+    )
+    return AdminOrderListResponse(
+        items=[
+            AdminOrderResponse(
+                **to_response(order).model_dump(),
+                user_id=order.user_id,
+                user_email=email,
+            )
+            for order, email in rows
+        ],
+        page=page,
+        per_page=per_page,
+        total_items=total_items,
+        total_pages=math.ceil(total_items / per_page),
+    )
+
+
+async def mark_order_paid(db: AsyncSession, order_id: int) -> Order:
+    """Mark a pending order as paid and remove its movies from the owner's cart.
+
+    Raises:
+        HTTPException: 404 if the order is not found; 400 if it is already paid
+            or canceled.
+    """
+    order = await load_order(db, order_id)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
+        )
+    if order.status == OrderStatus.PAID:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The order is already paid.",
+        )
+    if order.status == OrderStatus.CANCELED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A canceled order cannot be paid.",
+        )
+
+    order.status = OrderStatus.PAID
+    await db.execute(
+        delete(CartItem).where(
+            CartItem.movie_id.in_([item.movie_id for item in order.items]),
+            CartItem.cart_id.in_(select(Cart.id).where(Cart.user_id == order.user_id)),
+        )
+    )
     await db.commit()
     return order
