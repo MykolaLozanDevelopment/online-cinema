@@ -5,6 +5,8 @@ from collections.abc import AsyncGenerator
 # Set before settings are read; a real env variable (e.g. in CI) still wins.
 os.environ.setdefault("POSTGRES_HOST", "localhost")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only-0123456789")
+os.environ.setdefault("DOCS_USERNAME", "docs-user")
+os.environ.setdefault("DOCS_PASSWORD", "docs-test-password-0123456789")
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient

@@ -52,6 +52,11 @@ The API is documented with OpenAPI 3 (Swagger):
 | ReDoc | http://127.0.0.1:8000/redoc |
 | OpenAPI schema (JSON) | http://127.0.0.1:8000/openapi.json |
 
+The documentation pages are protected with HTTP Basic authentication. The login and password are
+set by `DOCS_USERNAME` and `DOCS_PASSWORD` in `.env`. `.env.example` contains demo values
+(`docs` / `docs_demo_pass`); change them for any real deployment. API endpoints themselves are not
+affected: they use JWT tokens as described below.
+
 Every endpoint has a summary, a description of its parameters and behaviour, and the list of
 responses with their status codes. Endpoints are grouped by tags.
 

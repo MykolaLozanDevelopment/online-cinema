@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_TTL_MINUTES: int = 15
     REFRESH_TOKEN_TTL_DAYS: int = 7
+    DOCS_USERNAME: str
+    DOCS_PASSWORD: str
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
