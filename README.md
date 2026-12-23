@@ -19,6 +19,7 @@ Docker Compose, pytest.
 | Movie catalog: pagination, search, filters, sorting, details, genres | `feature/movies-catalog` |
 | Favorites, likes and dislikes, ratings (1-10) | `feature/movies-favorites-likes` |
 | Shopping cart: view, add, remove, clear, moderator view | `feature/shopping-cart` |
+| Orders: place from cart, history, cancel, staff list with filters, manual payment | `feature/orders` |
 
 ## Quick start
 
@@ -452,7 +453,7 @@ and `added_at`, plus `total_items` and `total_price`. An empty cart gives an emp
 | 201 | Movie added (`POST /cart/items/`). |
 | 401 | Missing, invalid or expired access token. |
 | 404 | Movie not found (`POST`), or the movie is not in the cart (`DELETE`). |
-| 409 | The movie is already in the cart. |
+| 409 | The movie is already in the cart, or has already been purchased. |
 | 422 | Invalid movie id. |
 
 ### `GET /admin/users/{user_id}/cart/`
@@ -467,6 +468,64 @@ The cart is not changed; a user without a cart gives an empty list.
 | 403 | The caller is not a moderator or an administrator. |
 | 404 | User not found. |
 | 422 | Invalid user id. |
+
+### Orders
+
+Order endpoints require `Authorization: Bearer <access_token>`. An order has the status
+`pending` (placed, not paid), `paid` or `canceled`. Every item stores the price the movie had
+when the order was placed (`price_at_order`), so later price changes do not affect the history.
+
+**`POST /orders/`** places an order from the cart.
+
+- The total is calculated from the current prices.
+- Movies the user has already purchased are left out and listed in `excluded_movies`.
+- The cart stays unchanged until the order is paid.
+
+| Status | Meaning |
+|--------|---------|
+| 201 | Order created (status `pending`). |
+| 400 | The cart is empty, or all its movies have already been purchased. |
+| 401 | Missing, invalid or expired access token. |
+| 409 | A movie is already in another pending order of the user. |
+
+**`GET /orders/`** lists your orders, the newest first (`page`, `per_page`, optional `status`).
+
+**`GET /orders/{order_id}/`** shows one of your orders. Orders of other users give `404`.
+
+**`POST /orders/{order_id}/cancel/`** cancels a `pending` order. A paid order can only be canceled
+via a refund request, so it gives `400`, as does an already canceled one.
+
+### `GET /admin/orders/`
+
+Lists orders of all users, the newest first. **Moderators and administrators only.**
+All parameters are optional and can be combined.
+
+| Parameter | Description |
+|-----------|-------------|
+| `user_id` | Orders of one user. |
+| `status` | `pending`, `paid` or `canceled`. |
+| `created_from`, `created_to` | Dates `YYYY-MM-DD` (UTC), both days are included. |
+| `page`, `per_page` | Pagination (`per_page` 1-20). |
+
+Every order also contains `user_id` and `user_email`. Invalid values give `422`.
+
+### `POST /admin/orders/{order_id}/pay/`
+
+Marks a `pending` order as `paid`. **Administrators only.** The ordered movies are removed from
+the cart of the order's owner, and they can no longer be added to the cart again (`409`).
+
+| Status | Meaning |
+|--------|---------|
+| 200 | The paid order. |
+| 400 | The order is already paid or canceled. |
+| 403 | The caller is not an administrator. |
+| 404 | Order not found. |
+
+### Scope of the payment part
+
+Payments through Stripe (webhooks, confirmation emails, refunds, a payment history) are not
+implemented in this project. `POST /admin/orders/{order_id}/pay/` replaces the payment
+gateway, so that the order workflow can be checked end to end.
 
 ### Periodic task
 
