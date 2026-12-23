@@ -7,6 +7,8 @@ from src.accounts.router import router as accounts_router
 from src.accounts.users_router import router as users_router
 from src.cart.admin_router import router as cart_admin_router
 from src.cart.router import router as cart_router
+from src.orders.router import router as orders_router
+from src.orders.admin_router import router as orders_admin_router
 from src.movies.favorites_router import router as favorites_router
 from src.movies.genres_router import router as genres_router
 from src.movies.reactions_router import router as reactions_router
@@ -29,6 +31,8 @@ app.include_router(reactions_router)
 app.include_router(ratings_router)
 app.include_router(cart_router)
 app.include_router(cart_admin_router)
+app.include_router(orders_router)
+app.include_router(orders_admin_router)
 app.include_router(movies_router)
 app.include_router(genres_router)
 
