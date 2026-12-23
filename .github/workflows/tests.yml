@@ -1,0 +1,51 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cinema
+          POSTGRES_PASSWORD: cinema
+          POSTGRES_DB: online_cinema
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cinema -d online_cinema"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_USER: cinema
+      POSTGRES_PASSWORD: cinema
+      POSTGRES_DB: online_cinema
+      POSTGRES_HOST: localhost
+      SECRET_KEY: ci-secret-key-used-only-in-tests-0123456789
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pipx install poetry==2.5.3
+
+      - name: Install dependencies
+        run: poetry install
+
+      - name: Create the test database
+        run: psql "postgresql://cinema:cinema@localhost:5432/online_cinema" -c "CREATE DATABASE online_cinema_test;"
+
+      - name: Run tests with coverage
+        run: poetry run pytest --cov=src --cov-report=term-missing --cov-fail-under=100
