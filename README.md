@@ -23,6 +23,22 @@ Docker Compose, pytest.
 | Shopping cart: view, add, remove, clear, moderator view | `feature/shopping-cart` |
 | Orders: place from cart, history, cancel, staff list with filters, manual payment | `feature/orders` |
 
+## Pull requests
+
+| Part | Pull request |
+|------|--------------|
+| Infrastructure: Poetry, Dockerfile, Docker Compose | [#1](https://github.com/MykolaLozanDevelopment/online-cinema/pull/1) |
+| 1. Registration, activation, expired token cleanup | [#2](https://github.com/MykolaLozanDevelopment/online-cinema/pull/2) |
+| 2. JWT: login, refresh, logout, current user | [#3](https://github.com/MykolaLozanDevelopment/online-cinema/pull/3) |
+| 3. Change, forgot and reset password | [#4](https://github.com/MykolaLozanDevelopment/online-cinema/pull/4) |
+| 4. User groups, admin endpoints | [#5](https://github.com/MykolaLozanDevelopment/online-cinema/pull/5) |
+| 5. Movie catalog: search, filters, sorting, details, genres | [#6](https://github.com/MykolaLozanDevelopment/online-cinema/pull/6) |
+| 6. Favorites, likes and dislikes, ratings | [#7](https://github.com/MykolaLozanDevelopment/online-cinema/pull/7) |
+| 7. Shopping cart | [#8](https://github.com/MykolaLozanDevelopment/online-cinema/pull/8) |
+| 8. Orders | [#9](https://github.com/MykolaLozanDevelopment/online-cinema/pull/9) |
+| Swagger descriptions, OpenAPI checks, CI | [#10](https://github.com/MykolaLozanDevelopment/online-cinema/pull/10) |
+| Protected API documentation | [#11](https://github.com/MykolaLozanDevelopment/online-cinema/pull/11) |
+
 ## Quick start
 
 ```bash
