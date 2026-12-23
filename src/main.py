@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from src.api_docs import API_DESCRIPTION, OPENAPI_TAGS
+
 from src.accounts.auth_router import router as auth_router
 from src.accounts.admin_router import router as admin_router
 from src.accounts.password_router import router as password_router
@@ -18,7 +20,8 @@ from src.movies.router import router as movies_router
 app = FastAPI(
     title="Online Cinema API",
     version="0.1.0",
-    description="Online cinema platform: accounts, movies, cart and orders.",
+    description=API_DESCRIPTION,
+    openapi_tags=OPENAPI_TAGS,
 )
 
 app.include_router(accounts_router)

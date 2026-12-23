@@ -1,5 +1,7 @@
 # Online Cinema
 
+[![Tests](https://github.com/MykolaLozanDevelopment/online-cinema/actions/workflows/tests.yml/badge.svg)](https://github.com/MykolaLozanDevelopment/online-cinema/actions/workflows/tests.yml)
+
 Online cinema platform built with FastAPI. The project is developed feature by feature
 (one branch and one pull request per feature).
 
@@ -39,6 +41,25 @@ Apply database migrations (from the host, the database is available on `localhos
 ```bash
 POSTGRES_HOST=localhost poetry run alembic upgrade head
 ```
+
+## API documentation
+
+The API is documented with OpenAPI 3 (Swagger):
+
+| Page | URL |
+|------|-----|
+| Swagger UI | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+| OpenAPI schema (JSON) | http://127.0.0.1:8000/openapi.json |
+
+Every endpoint has a summary, a description of its parameters and behaviour, and the list of
+responses with their status codes. Endpoints are grouped by tags.
+
+To try protected endpoints in Swagger UI: log in with `POST /accounts/login/`, click **Authorize**
+and paste the `access_token`.
+
+`tests/test_openapi.py` checks that every endpoint is documented, that every endpoint outside a
+short list of public ones requires a token and documents `401`, and that admin endpoints document `403`.
 
 ## Running tests
 
