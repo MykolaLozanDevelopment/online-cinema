@@ -522,6 +522,7 @@ when the order was placed (`price_at_order`), so later price changes do not affe
 - The total is calculated from the current prices.
 - Movies the user has already purchased are left out and listed in `excluded_movies`.
 - The cart stays unchanged until the order is paid.
+- Parallel requests are safe: the cart is locked while the order is created, so only one order is created and the other requests get `409`.
 
 | Status | Meaning |
 |--------|---------|
@@ -535,7 +536,7 @@ when the order was placed (`price_at_order`), so later price changes do not affe
 **`GET /orders/{order_id}/`** shows one of your orders. Orders of other users give `404`.
 
 **`POST /orders/{order_id}/cancel/`** cancels a `pending` order. A paid order can only be canceled
-via a refund request, so it gives `400`, as does an already canceled one.
+via a refund request, so it gives `400`, as does an already canceled one. Canceling and paying lock the order row, so when both requests arrive at the same moment, only one of them succeeds.
 
 ### `GET /admin/orders/`
 
