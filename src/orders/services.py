@@ -60,13 +60,25 @@ async def get_blocked_movie_ids(
     return purchased, pending
 
 
-async def load_order(db: AsyncSession, order_id: int) -> Order | None:
-    """Load an order together with its items and movies."""
-    return await db.scalar(
+async def load_order(
+    db: AsyncSession, order_id: int, for_update: bool = False
+) -> Order | None:
+    """Load an order together with its items and movies.
+
+    With `for_update` the order row stays locked until the end of the transaction,
+    and the order is read as it is after any concurrent change has been committed.
+    Use it before changing the status of the order.
+    """
+    statement = (
         select(Order)
         .options(selectinload(Order.items).selectinload(OrderItem.movie))
         .where(Order.id == order_id)
     )
+    if for_update:
+        statement = statement.with_for_update().execution_options(
+            populate_existing=True
+        )
+    return await db.scalar(statement)
 
 
 def to_response(order: Order) -> OrderResponse:
@@ -155,13 +167,15 @@ async def create_order_from_cart(
     return order, excluded
 
 
-async def get_user_order(db: AsyncSession, user_id: int, order_id: int) -> Order:
+async def get_user_order(
+    db: AsyncSession, user_id: int, order_id: int, for_update: bool = False
+) -> Order:
     """Return an order of the user.
 
     Raises:
         HTTPException: 404 if the order does not exist or belongs to another user.
     """
-    order = await load_order(db, order_id)
+    order = await load_order(db, order_id, for_update=for_update)
     if order is None or order.user_id != user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
@@ -206,7 +220,7 @@ async def cancel_order(db: AsyncSession, user_id: int, order_id: int) -> Order:
         HTTPException: 404 if the order is not found; 400 if the order is paid
             (only a refund can undo it) or already canceled.
     """
-    order = await get_user_order(db, user_id, order_id)
+    order = await get_user_order(db, user_id, order_id, for_update=True)
 
     if order.status == OrderStatus.PAID:
         raise HTTPException(
@@ -284,7 +298,7 @@ async def mark_order_paid(db: AsyncSession, order_id: int) -> Order:
         HTTPException: 404 if the order is not found; 400 if it is already paid
             or canceled.
     """
-    order = await load_order(db, order_id)
+    order = await load_order(db, order_id, for_update=True)
     if order is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
