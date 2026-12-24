@@ -37,6 +37,29 @@ async def get_purchased_movie_ids(db: AsyncSession, user_id: int) -> set[int]:
     return await get_movie_ids_by_status(db, user_id, OrderStatus.PAID)
 
 
+async def get_blocked_movie_ids(
+    db: AsyncSession, user_id: int
+) -> tuple[set[int], set[int]]:
+    """Return ids of movies the user has paid for and of those in pending orders.
+
+    Both sets come from one query, so they describe the same moment: an order
+    that is being paid right now cannot be missed by both of them.
+    """
+    rows = await db.execute(
+        select(OrderItem.movie_id, Order.status)
+        .join(Order, OrderItem.order_id == Order.id)
+        .where(
+            Order.user_id == user_id,
+            Order.status.in_([OrderStatus.PAID, OrderStatus.PENDING]),
+        )
+    )
+    purchased: set[int] = set()
+    pending: set[int] = set()
+    for movie_id, order_status in rows:
+        (purchased if order_status == OrderStatus.PAID else pending).add(movie_id)
+    return purchased, pending
+
+
 async def load_order(db: AsyncSession, order_id: int) -> Order | None:
     """Load an order together with its items and movies."""
     return await db.scalar(
@@ -79,6 +102,12 @@ async def create_order_from_cart(
         HTTPException: 400 if the cart is empty or has only purchased movies;
             409 if a movie is already in another pending order of the user.
     """
+    # Lock the cart row first: parallel requests of the same user wait here,
+    # so the checks below see the orders committed by the request that went first.
+    await db.execute(
+        select(Cart.id).where(Cart.user_id == user_id).with_for_update()
+    )
+
     movies = list(
         await db.scalars(
             select(Movie)
@@ -93,7 +122,7 @@ async def create_order_from_cart(
             status_code=status.HTTP_400_BAD_REQUEST, detail="The cart is empty."
         )
 
-    purchased = await get_purchased_movie_ids(db, user_id)
+    purchased, pending = await get_blocked_movie_ids(db, user_id)
     available = [movie for movie in movies if movie.id not in purchased]
     excluded = [movie for movie in movies if movie.id in purchased]
     if not available:
@@ -102,7 +131,6 @@ async def create_order_from_cart(
             detail="All movies in the cart have already been purchased.",
         )
 
-    pending = await get_movie_ids_by_status(db, user_id, OrderStatus.PENDING)
     duplicates = [movie.name for movie in available if movie.id in pending]
     if duplicates:
         raise HTTPException(
