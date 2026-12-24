@@ -38,6 +38,7 @@ Docker Compose, pytest.
 | 8. Orders | [#9](https://github.com/MykolaLozanDevelopment/online-cinema/pull/9) |
 | Swagger descriptions, OpenAPI checks, CI | [#10](https://github.com/MykolaLozanDevelopment/online-cinema/pull/10) |
 | Protected API documentation | [#11](https://github.com/MykolaLozanDevelopment/online-cinema/pull/11) |
+| Fix: orders protected from concurrent requests | [#13](https://github.com/MykolaLozanDevelopment/online-cinema/pull/13) |
 
 ## Quick start
 
